@@ -413,6 +413,21 @@ namespace
 #endif
     }
 
+    // Without the bridge the classes still link, and say that they do nothing.
+    void TestWithoutTraining()
+    {
+        auto tcp = std::make_unique<NoxML::TcpTransport>();
+        const NoxML::Result listening = tcp->StartListening("127.0.0.1", 0);
+        NOX_EXPECT(!listening.ok && !listening.error.empty());
+        NOX_EXPECT(!tcp->IsListening() && !tcp->TryAccept() && !tcp->IsConnected());
+        NoxML::SharedMemTransport shared;
+        NOX_EXPECT(!shared.CreateHost("NoxMLWithoutTraining").ok && !shared.IsConnected());
+        NoxML::TrainingBridge bridge(std::move(tcp));
+        NoxML::EnvironmentManager env;
+        NOX_EXPECT(!bridge.Handshake(env).ok && !bridge.IsConnected());
+        bridge.Close();
+    }
+
     void TestDemoRecorderRoundTrip()
     {
         NoxML::BehaviorSpec beh;
@@ -554,7 +569,11 @@ int main()
     TestGruAndLstmRecurrentMemory();
     TestMultiHeadAttentionMaskedPool();
     TestEnvironmentManagerAndStaggeredDecisions();
+#if defined(NOXML_HAS_TRAINING_BRIDGE) && NOXML_HAS_TRAINING_BRIDGE
     TestTcpAndSharedMemLoopback();
+#else
+    TestWithoutTraining();
+#endif
     TestDemoRecorderRoundTrip();
     TestCInterfaceEndToEnd();
     TestConv2DLayer();

@@ -58,6 +58,8 @@ if(NOXML_ENABLE_TRAINING_BRIDGE)
         src/Bridge/SharedMemTransport.cpp
         src/Bridge/TrainingBridge.cpp
     )
+else()
+    list(APPEND NOXML_SOURCES src/Bridge/NoTraining.cpp)
 endif()
 
 add_library(NoxML STATIC ${NOXML_HEADERS} ${NOXML_SOURCES})

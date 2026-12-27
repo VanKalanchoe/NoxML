@@ -13,12 +13,13 @@ concurrency:
 
 jobs:
   build-windows:
-    name: Windows x64 (${{ matrix.config }})
+    name: Windows x64 (${{ matrix.config }}, training ${{ matrix.training }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
         config: [ Debug, Release ]
+        training: [ 'ON', 'OFF' ]
 
     steps:
       - name: Checkout NoxML
@@ -30,7 +31,7 @@ jobs:
           cmake -S . -B build -A x64 `
             -DNOXML_BUILD_EXAMPLES=ON `
             -DNOXML_BUILD_TESTS=ON `
-            -DNOXML_ENABLE_TRAINING_BRIDGE=ON
+            -DNOXML_ENABLE_TRAINING_BRIDGE=${{ matrix.training }}
 
       - name: Build (${{ matrix.config }})
         shell: pwsh
