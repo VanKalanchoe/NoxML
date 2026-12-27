@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Windows x64 (${{ matrix.config }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [ Debug, Release ]
+
+    steps:
+      - name: Checkout NoxML
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A x64 `
+            -DNOXML_BUILD_EXAMPLES=ON `
+            -DNOXML_BUILD_TESTS=ON `
+            -DNOXML_ENABLE_TRAINING_BRIDGE=ON
+
+      - name: Build (${{ matrix.config }})
+        shell: pwsh
+        run: |
+          cmake --build build --config ${{ matrix.config }} --parallel
+
+      - name: Run NoxMLTest
+        shell: pwsh
+        run: |
+          ./build/${{ matrix.config }}/NoxMLTest.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  python-check:
+    name: Python Package & Export Smoke Test
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout NoxML
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install NoxML Python Package (core)
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ./python
+
+      - name: Compile-check all Python modules
+        shell: pwsh
+        run: |
+          python -m compileall -q python/noxml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify Core Python Modules
+        shell: pwsh
+        run: |
+          python -c "import noxml, noxml.bridge, noxml.curriculum, noxml.recorder, noxml.exporter; print('noxml core ok')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
