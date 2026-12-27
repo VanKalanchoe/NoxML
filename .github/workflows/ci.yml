@@ -71,5 +71,5 @@ jobs:
       - name: Verify Core Python Modules
         shell: pwsh
         run: |
-          python -c "import noxml, noxml.bridge, noxml.curriculum, noxml.recorder, noxml.exporter; print('noxml core ok')"
+          python -c "import noxml, noxml.bridge, noxml.curriculum, noxml.recorder, noxml.exporter, noxml.wrappers; from noxml.wrappers import NoxMLGymEnv, NoxMLSB3VecEnv, NoxMLPettingZooEnv, NoxMLRLlibEnv, NoxMLCleanRLVecEnv, NoxMLSampleFactoryEnv; print('noxml core + 6 wrappers ok')"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

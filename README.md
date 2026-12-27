@@ -25,8 +25,8 @@ A standalone C++20 machine learning, reinforcement learning, imitation learning,
    - `DemoRecorder` / `DemoReader` for recording human or scripted gameplay demonstrations directly from the engine.
 5. **Python Training Suite (`python/noxml`):**
    - `bridge.py` (TCP + Win32 Shared Memory + multi-process headless launcher), `exporter.py` (`.nml` & `.onnx`), `curriculum.py`, `recorder.py`.
-   - Wrappers for **Gymnasium** (`NoxGymEnv`), **Stable-Baselines3** (`NoxSB3VecEnv`), and **PettingZoo** (`PettingZooParallelEnv`).
-   - Standalone PyTorch trainers: **PPO**, **SAC**, **Behavioral Cloning (BC)**, **GAIL**, **Self-Play** (Elo pool), and **MA-POCA**.
+   - Wrappers for **Gymnasium** (`NoxMLGymEnv`), **Stable-Baselines3** (`NoxMLSB3VecEnv`), **Ray RLlib** (`NoxMLRLlibEnv`), **CleanRL** (`NoxMLCleanRLVecEnv`), **Sample Factory** (`NoxMLSampleFactoryEnv`), and **PettingZoo** (`NoxMLPettingZooEnv`).
+   - Standalone PyTorch trainers: **PPO** (MLP, GRU, LSTM via `--recurrent none|gru|lstm`), **SAC**, **Behavioral Cloning (BC)**, **GAIL**, **Self-Play** (Elo pool), and **MA-POCA**.
 
 ---
 
