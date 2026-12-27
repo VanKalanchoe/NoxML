@@ -308,6 +308,11 @@ def train_ppo(
             b_ret = torch.from_numpy(returns.reshape(-1))
 
             batch_n = b_obs.shape[0]
+            # Linear learning-rate annealing (prevents late-training PPO oscillation)
+            frac = max(0.05, 1.0 - steps_done / max(1.0, float(total_steps)))
+            for pg in optimizer.param_groups:
+                pg["lr"] = lr * frac
+
             inds = np.arange(batch_n)
             for _ in range(epochs):
                 np.random.shuffle(inds)
@@ -393,7 +398,8 @@ def main() -> None:
     p.add_argument("--port", type=int, default=5005)
     p.add_argument("--env-exe", default=None, help="Optional path to CartPole.exe or NoxRuntime.exe to auto-launch")
     p.add_argument("--steps", type=int, default=60_000)
-    p.add_argument("--hidden", type=int, default=64)
+    p.add_argument("--hidden", type=int, default=128)
+    p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--gru", action="store_true", help="Alias for --recurrent gru")
     p.add_argument("--recurrent", choices=["none", "gru", "lstm"], default="none", help="Recurrent memory layer")
     p.add_argument("--no-obs-norm", action="store_true")
@@ -409,6 +415,7 @@ def main() -> None:
         env_args=extra,
         total_steps=args.steps,
         hidden_dim=args.hidden,
+        lr=args.lr,
         use_gru=args.gru,
         recurrent=args.recurrent,
         normalize_obs=not args.no_obs_norm,
