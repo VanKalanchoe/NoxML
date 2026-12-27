@@ -32,8 +32,12 @@ namespace NoxML
         TcpTransport(const TcpTransport&)            = delete;
         TcpTransport& operator=(const TcpTransport&) = delete;
 
-        // Listen on host:port and accept one incoming connection (Python connects to C++ env).
+        // Listen on host:port and accept one incoming connection (blocking; used by headless trainers).
         Result ListenAndAccept(const std::string& host, uint16_t port);
+        // Non-blocking listen + poll accept (used by interactive editors so the UI never freezes).
+        Result StartListening(const std::string& host, uint16_t port);
+        bool TryAccept();
+        bool IsListening() const noexcept { return m_listenSocket != -1 && m_socket == -1; }
         // Connect to a listening server at host:port (C++ connects to Python server).
         Result Connect(const std::string& host, uint16_t port);
 

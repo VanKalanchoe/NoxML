@@ -106,7 +106,7 @@ namespace NoxML
         Close();
     }
 
-    Result TcpTransport::ListenAndAccept(const std::string& host, uint16_t port)
+    Result TcpTransport::StartListening(const std::string& host, uint16_t port)
     {
         Close();
         EnsureSocketsInit();
@@ -161,6 +161,49 @@ namespace NoxML
             Close();
             return Result::Fail("TcpTransport: listen() failed");
         }
+        return Result::Ok();
+    }
+
+    bool TcpTransport::TryAccept()
+    {
+        if (m_listenSocket == -1 || m_socket != -1)
+            return m_socket != -1;
+
+        fd_set rfds;
+        FD_ZERO(&rfds);
+#ifdef _WIN32
+        const SOCKET ls = static_cast<SOCKET>(m_listenSocket);
+        FD_SET(ls, &rfds);
+        timeval tv{ 0, 0 };
+        const int ready = select(0, &rfds, nullptr, nullptr, &tv);
+        if (ready <= 0)
+            return false;
+        SOCKET client = accept(ls, nullptr, nullptr);
+        if (client == INVALID_SOCKET)
+            return false;
+        CloseNativeSocket(m_listenSocket);
+        m_socket = static_cast<intptr_t>(client);
+#else
+        const int ls = static_cast<int>(m_listenSocket);
+        FD_SET(ls, &rfds);
+        timeval tv{ 0, 0 };
+        const int ready = select(ls + 1, &rfds, nullptr, nullptr, &tv);
+        if (ready <= 0)
+            return false;
+        int client = accept(ls, nullptr, nullptr);
+        if (client < 0)
+            return false;
+        CloseNativeSocket(m_listenSocket);
+        m_socket = static_cast<intptr_t>(client);
+#endif
+        SetNoDelay(m_socket);
+        return true;
+    }
+
+    Result TcpTransport::ListenAndAccept(const std::string& host, uint16_t port)
+    {
+        if (Result res = StartListening(host, port); !res)
+            return res;
 
 #ifdef _WIN32
         SOCKET client = accept(static_cast<SOCKET>(m_listenSocket), nullptr, nullptr);
