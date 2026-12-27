@@ -68,6 +68,7 @@ def train_ppo(
     gamma: float = 0.99,
     gae_lambda: float = 0.95,
     clip_eps: float = 0.2,
+    ent_coef: float = 0.003,
     epochs: int = 4,
     minibatch_size: int = 256,
     export_path: str = "policy.nml",
@@ -329,7 +330,7 @@ def train_ppo(
                     ratio = (new_logp - b_logp[mb]).exp()
                     pg_loss = torch.max(-b_adv[mb] * ratio, -b_adv[mb] * torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps)).mean()
                     v_loss = 0.5 * ((new_val - b_ret[mb]) ** 2).mean()
-                    loss = pg_loss + 0.5 * v_loss - 0.01 * ent.mean()
+                    loss = pg_loss + 0.5 * v_loss - ent_coef * ent.mean()
                     optimizer.zero_grad()
                     loss.backward()
                     nn.utils.clip_grad_norm_(model.parameters(), 0.5)
@@ -400,6 +401,7 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=60_000)
     p.add_argument("--hidden", type=int, default=128)
     p.add_argument("--lr", type=float, default=3e-4)
+    p.add_argument("--ent-coef", type=float, default=0.003)
     p.add_argument("--gru", action="store_true", help="Alias for --recurrent gru")
     p.add_argument("--recurrent", choices=["none", "gru", "lstm"], default="none", help="Recurrent memory layer")
     p.add_argument("--no-obs-norm", action="store_true")
@@ -416,6 +418,7 @@ def main() -> None:
         total_steps=args.steps,
         hidden_dim=args.hidden,
         lr=args.lr,
+        ent_coef=args.ent_coef,
         use_gru=args.gru,
         recurrent=args.recurrent,
         normalize_obs=not args.no_obs_norm,
