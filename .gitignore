@@ -1,0 +1,12 @@
+build/
+out/
+.vs/
+*.user
+*.suo
+*.pdb
+*.ilk
+python/.venv/
+python/dist/
+python/*.egg-info/
+__pycache__/
+*.pyc

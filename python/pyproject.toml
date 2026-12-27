@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "noxml"
+version = "0.1.0"
+description = "Python training bridge, Gymnasium wrapper, PPO trainer, and .nml/.onnx exporter for NoxML"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch>=2.2",
+    "gymnasium>=0.29",
+]
+
+[project.scripts]
+noxml-ppo = "noxml.algorithms.ppo:main"
+noxml-sac = "noxml.algorithms.sac:main"
+noxml-bc = "noxml.algorithms.bc:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["noxml*"]
