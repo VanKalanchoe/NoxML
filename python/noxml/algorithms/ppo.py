@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import time
 from typing import List, Optional, Tuple
 
@@ -73,6 +74,8 @@ def train_ppo(
     minibatch_size: int = 256,
     export_path: str = "policy.nml",
     export_onnx_path: Optional[str] = None,
+    resume_path: Optional[str] = None,
+    checkpoint_path: Optional[str] = None,
     tb_logdir: Optional[str] = None,
 ) -> None:
     import torch
@@ -215,6 +218,17 @@ def train_ppo(
     model = PolicyNet()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, eps=1e-5)
     rms = RunningMeanStd(obs_dim) if normalize_obs else None
+
+    if resume_path:
+        ckpt = torch.load(resume_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(ckpt["model"])
+        if "optimizer" in ckpt:
+            optimizer.load_state_dict(ckpt["optimizer"])
+        if rms is not None and ckpt.get("rms_mean") is not None:
+            rms.mean = np.asarray(ckpt["rms_mean"], dtype=np.float64)
+            rms.var = np.asarray(ckpt["rms_var"], dtype=np.float64)
+            rms.count = float(ckpt.get("rms_count", 1.0))
+        print(f"[noxml-ppo] resumed checkpoint <- {resume_path}")
 
     obs, info = env.reset()
     mask_np = info.get("action_masks")
@@ -376,6 +390,21 @@ def train_ppo(
             obs_inv_std=rms.inv_std_f32() if rms is not None else None,
         )
         print(f"[noxml-ppo] exported .nml ({recurrent}) -> {export_path}")
+        ckpt_out = checkpoint_path or str(Path(export_path).with_suffix(".pt"))
+        torch.save(
+            {
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "rms_mean": rms.mean if rms is not None else None,
+                "rms_var": rms.var if rms is not None else None,
+                "rms_count": rms.count if rms is not None else None,
+                "hidden_dim": hidden_dim,
+                "recurrent": recurrent,
+                "schema_hash": beh.schema_hash,
+            },
+            ckpt_out,
+        )
+        print(f"[noxml-ppo] saved resumable checkpoint -> {ckpt_out}")
         if export_onnx_path and mem_type == MEM_NONE:
             class ExportActor(nn.Module):
                 def forward(self, x):
@@ -407,6 +436,8 @@ def main() -> None:
     p.add_argument("--no-obs-norm", action="store_true")
     p.add_argument("--export", default="policy.nml")
     p.add_argument("--export-onnx", default=None)
+    p.add_argument("--resume", default=None, help="Path to a .pt checkpoint to resume/continue training from")
+    p.add_argument("--checkpoint", default=None, help="Output path for resumable .pt checkpoint (defaults to <export>.pt)")
     p.add_argument("--tb", default=None, help="Optional TensorBoard log directory")
     args = p.parse_args()
     extra = ["--train"] if args.env_exe else None
@@ -424,6 +455,8 @@ def main() -> None:
         normalize_obs=not args.no_obs_norm,
         export_path=args.export,
         export_onnx_path=args.export_onnx,
+        resume_path=args.resume,
+        checkpoint_path=args.checkpoint,
         tb_logdir=args.tb,
     )
 
